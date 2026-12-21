@@ -19,6 +19,7 @@ Usage (project root, needs .env)::
 
     uv run python tools/family_map.py 2026-12-21 blog.yahui.wang        # min_req=3
     uv run python tools/family_map.py 2026-12-21 www.yahui.wang 1
+    uv run python tools/family_map.py 2026-12-21 blog.yahui.wang 3 5    # hours >= 05 only
 """
 import sys, collections, statistics, ipaddress
 from pathlib import Path
@@ -29,6 +30,7 @@ from qiniu_logs.classify import referer_class, ua_class
 
 day, domain = sys.argv[1], sys.argv[2]
 MIN_REQ = int(sys.argv[3]) if len(sys.argv) > 3 else 3
+HOUR_FROM = int(sys.argv[4]) if len(sys.argv) > 4 else None  # inclusive hour floor
 
 # ---- env / blocklist / live acl ----
 env = {}
@@ -52,7 +54,8 @@ dc.close()
 
 fc = FusionClient(env["QINIU_ACCESS_KEY"], env["QINIU_SECRET_KEY"])
 files = fc.list_logs(day, [domain]).get(domain) or []
-print(f"=== {day} {domain}: {len(files)} files | blocklist.txt={len(NETS)} entries | live ipacl={len(live)} entries ===")
+win = f" | window: hr>={HOUR_FROM:02d}" if HOUR_FROM is not None else ""
+print(f"=== {day} {domain}: {len(files)} files{win} | blocklist.txt={len(NETS)} entries | live ipacl={len(live)} entries ===")
 missing = bl_set - live_set
 extra = live_set - bl_set
 print(f"live-vs-blocklist: missing={sorted(missing) or '-'} extra={sorted(extra) or '-'}")
@@ -64,6 +67,8 @@ for f in files:
     for line in fc.stream_lines(f["url"]):
         e = parse_line(line)
         if e is None:
+            continue
+        if HOUR_FROM is not None and (e.ts is None or e.ts.hour < HOUR_FROM):
             continue
         try:
             ipaddress.ip_address(e.ip)
