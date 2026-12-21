@@ -1,5 +1,9 @@
 name: qiniu-blacklist
 
+# Re-armed 2026-12-21 18:15 CST — 8 consecutive missed schedule ticks
+# (03:00-10:00 UTC) with state=active and a correct cron expression on the
+# default branch; re-touching this file to re-register the scheduler (fix ①;
+# disable→enable via the API is fix ② if 11:00 UTC still misses).
 on:
   schedule:
     - cron: "0 * * * *" # hourly (GitHub cron is UTC)
