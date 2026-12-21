@@ -14,6 +14,10 @@
   hour spread, UA rotation, path targets, referer mix
 - provider-level cluster rollup of the uncovered tail (v4 /8, v6 /32) to spot
   cloud ranges that don't show up as one family
+- Qiniu's own test network is excluded and counted (Q-uc-client UA, the docs'
+  example UA, fetching qiniu_do_not_delete_*.gif markers from rotating
+  residential-family points — sweep + same-second burst modes): vendor
+  verification traffic, not fish
 
 Usage (project root, needs .env)::
 
@@ -63,12 +67,19 @@ print(f"live-vs-blocklist: missing={sorted(missing) or '-'} extra={sorted(extra)
 # ---- pass 1: per-address stats ----
 addr = {}
 bad_ip = 0
+test_req = 0
 for f in files:
     for line in fc.stream_lines(f["url"]):
         e = parse_line(line)
         if e is None:
             continue
         if HOUR_FROM is not None and (e.ts is None or e.ts.hour < HOUR_FROM):
+            continue
+        # Qiniu's own test network: Q-uc-client UA (the docs' example UA) fetching
+        # qiniu_do_not_delete_*.gif markers from rotating residential-family points
+        # (sweep mode + 6-point same-second burst mode). Not fish — excluded, counted.
+        if e.user_agent == "Q-uc-client" or e.path.startswith("/qiniu_do_not_delete"):
+            test_req += 1
             continue
         try:
             ipaddress.ip_address(e.ip)
@@ -91,6 +102,8 @@ for f in files:
 fc.close()
 if bad_ip:
     print(f"!! {bad_ip} unparsable IPs skipped")
+if test_req:
+    print(f"test traffic excluded: {test_req} req (Q-uc-client / qiniu_do_not_delete_* markers)")
 
 def fam_net(a):
     return ipaddress.ip_network(f"{a}/{'64' if a.version == 6 else '24'}", strict=False)
