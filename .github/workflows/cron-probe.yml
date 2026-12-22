@@ -9,6 +9,13 @@ name: cron-probe
 #   - probe never fires                  -> the repo-level cron queue is
 #     broken -> fix ⑤ (launchd poke) stands as the answer
 # Delete after the verdict.
+#
+# Push #1 (1d2cba5) was itself broken YAML: `run: echo "…(event: ${{ … }})"`
+# put a colon-space inside a PLAIN scalar (the quotes are shell-level, not
+# YAML) -> GitHub registered a trigger-less stub (name = the path, dispatch
+# 422, phantom zero-job push run 50955498468, no live cron). Push #2 uses a
+# `run: |` block. The stub-state signals to watch: the registration name
+# resolving to "cron-probe" = the parse landed.
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -22,4 +29,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: stamp
-        run: echo "cron-probe fired at $(date -u +%FT%TZ) (event: ${{ github.event_name }})"
+        run: |
+          echo "cron-probe fired at $(date -u +%FT%TZ) (event: ${{ github.event_name }})"
