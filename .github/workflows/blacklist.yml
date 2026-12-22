@@ -8,7 +8,20 @@ name: qiniu-blacklist
 # (API disable→enable, 21:31 CST) nothing either — 14 consecutive missed
 # ticks (03:00-16:00Z). Fix ④ 2026-12-22 00:35 CST: delete + re-add this
 # file = a fresh registration (new id) — the last lever before
-# dispatch-only + local cron (fix ⑤).
+# dispatch-only + local cron (fix ⑤). Fix ⑤ verdict: INSTALLED + verified
+# (the first scheduled poke 03:02:05Z green, launchctl runs=2 exit=0).
+# Scheduler root cause (2026-12-22, the cron-probe experiment — probe since
+# deleted): a NEW-PATH probe registration (cron-probe.yml, id 463305049,
+# valid parsed */5 + 3 * * * * crons, dispatch control green 50957053857)
+# missed 10/10 ticks and the off-beat 3-past-hour tick never delivered even
+# 28 min late — while this file's hourly ticks fire ~2/24 with ~20-min lag
+# (10:22:11Z, 23:19:24Z, both catch-up deliveries). The repo-level
+# cron-queue admission is degraded platform-side (the docs: "queued jobs
+# may be discarded under heavy load") — nothing repo-side was ever broken,
+# which is why ①②④ all timed out and a fresh path doesn't help either.
+# The schedule block stays as the self-heal back-hand (the merge layer
+# dedupes idempotently); the hourly channel of record is the launchd poke
+# com.yahuiwong.qiniu-blacklist-poke (:02 hourly; the Mac must be awake).
 on:
   schedule:
     - cron: "0 * * * *" # hourly (GitHub cron is UTC)
