@@ -19,6 +19,10 @@ name: cron-probe
 on:
   schedule:
     - cron: "*/5 * * * *"
+    # Second entry (push #3): the off-beat hourly tick. If this fires while
+    # the */5 also fires but blacklist.yml's on-the-hour `0 * * * *` never
+    # does, the hour-start load-drop is the culprit (fix: offset the minute).
+    - cron: "3 * * * *"
   workflow_dispatch:
 
 permissions:
