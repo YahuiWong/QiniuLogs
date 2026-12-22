@@ -1,0 +1,25 @@
+name: cron-probe
+
+# Throwaway diagnostic (2026-12-22): does the repo-level cron queue admit a
+# NEW registration? The fix-④ (delete + re-add blacklist.yml) returned the
+# SAME workflow id (461964692) — the registration is path-stable — so a true
+# fresh registration requires a NEW PATH. Verdict rules:
+#   - probe fires on */5 within ~20 min  -> the queue works; blacklist.yml's
+#     registration is specifically stale -> fix = rename the file (new id)
+#   - probe never fires                  -> the repo-level cron queue is
+#     broken -> fix ⑤ (launchd poke) stands as the answer
+# Delete after the verdict.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: stamp
+        run: echo "cron-probe fired at $(date -u +%FT%TZ) (event: ${{ github.event_name }})"
